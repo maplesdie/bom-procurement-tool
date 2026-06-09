@@ -16,11 +16,17 @@ def aggregate_demand(bom_df: pd.DataFrame) -> pd.DataFrame:
     df = bom_df.copy()
     df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce").fillna(0)
 
-    agg_result = df.groupby("material_code", as_index=False).agg(
-        material_name=("material_name", "first"),
-        package=("package", "first"),
-        total_demand=("quantity", "sum"),
-    )
+    agg_spec = {
+        "material_name": ("material_name", "first"),
+        "package": ("package", "first"),
+        "total_demand": ("quantity", "sum"),
+    }
+    # 保留库存相关列（如果存在），取每个物料的第一条非空值
+    for inv_col in ["current_stock", "in_transit", "safety_stock"]:
+        if inv_col in df.columns:
+            agg_spec[inv_col] = (inv_col, "first")
+
+    agg_result = df.groupby("material_code", as_index=False).agg(**agg_spec)
 
     return agg_result
 
